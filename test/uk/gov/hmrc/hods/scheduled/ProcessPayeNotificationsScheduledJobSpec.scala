@@ -93,11 +93,10 @@ class ProcessPayeNotificationsScheduledJobSpec extends PlaySpec with MockitoSuga
 
   trait Setup {
     val configuration = Configuration(
-      "removeOlderCollections.durationInDays"                -> 1,
-      "scheduling.processPayeNotifications.retryFailedAfter" -> "2.0",
-      "scheduling.processPayeNotifications.initialDelay"     -> "100 milliseconds",
-      "scheduling.processPayeNotifications.interval"         -> "200 milliseconds",
-      "scheduling.processPayeNotifications.taskEnabled"      -> true
+      "removeOlderCollections.durationInDays"            -> 1,
+      "scheduling.processPayeNotifications.initialDelay" -> "100 milliseconds",
+      "scheduling.processPayeNotifications.interval"     -> "200 milliseconds",
+      "scheduling.processPayeNotifications.taskEnabled"  -> true
     )
     val mockService: AlertWorkItemService = mock[AlertWorkItemService]
     val lifecycle = mock[ApplicationLifecycle]
