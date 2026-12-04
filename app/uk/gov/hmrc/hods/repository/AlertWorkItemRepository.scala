@@ -60,15 +60,16 @@ class AlertWorkItemRepository @Inject() (appConfig: AppConfig, mongo: MongoCompo
       )
     ) {
 
+  private val logger = Logger(getClass)
   override def now(): Instant = java.time.Instant.now()
   override val inProgressRetryAfter: time.Duration =
-    appConfig.inProgressRetryAfterProperty
-  private val logger = Logger(getClass)
-
+    appConfig.retryInProgressNotificationsAfter
+  def availableBefore: Instant = now()
+  def failedBefore: Instant = now().minusSeconds(appConfig.retryFailedNotificationsAfter.toSeconds)
   def alertNotification(alert: Alert, initialState: Alert => ProcessingStatus = _ => ToDo): Future[WorkItem[Alert]] =
     super.pushNew(alert, now(), initialState)
 
-  def pullOutstandingItems(failedBefore: Instant, availableBefore: Instant): Future[Option[WorkItem[Alert]]] =
+  def pullOutstandingItems(): Future[Option[WorkItem[Alert]]] =
     super.pullOutstanding(failedBefore, availableBefore).recover { case NonFatal(e) =>
       logger.error(s"Unable to pull work-item ${e.getMessage}")
       None

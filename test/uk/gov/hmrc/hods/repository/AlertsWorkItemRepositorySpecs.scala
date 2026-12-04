@@ -76,7 +76,7 @@ class AlertsWorkItemRepositorySpecs
     "Pull new alert items" in new Setup {
       await(alertWorkItemRepository.alertNotification(Alert(NpsAlert(Identifier("nino1", nino.nino), "nps", "0004"))))
       val pullItem =
-        alertWorkItemRepository.pullOutstandingItems(now, later).futureValue
+        alertWorkItemRepository.pullOutstandingItems().futureValue
       pullItem.get.item mustBe Alert(NpsAlert(Identifier("nino1", nino.nino), "nps", "0004"))
     }
 
@@ -119,7 +119,7 @@ class AlertsWorkItemRepositorySpecs
         .futureValue
 
       val alert: Option[WorkItem[Alert]] =
-        await(alertWorkItemRepository.pullOutstandingItems(now, later))
+        await(alertWorkItemRepository.pullOutstandingItems())
       alert mustBe None
     }
   }
@@ -173,10 +173,21 @@ class AlertsWorkItemRepositorySpecs
     }
   }
 
-  "config properties for print suppression alerts" should {
+  "retryInProgressNotificationsAfter config property for print suppression alerts" should {
+    "be defined" in new Setup {
+      alertWorkItemRepository.inProgressRetryAfter mustBe Duration.ofHours(1)
+    }
+  }
+
+  "retryFailedNotificationsAfter config property for print suppression alerts" should {
     "be defined" in new Setup {
       appConfig.retryFailedNotificationsAfter mustBe Duration.ofHours(1)
-      alertWorkItemRepository.inProgressRetryAfter mustBe Duration.ofHours(1)
+    }
+  }
+
+  "available before & failed before values" should {
+    "be evaluated when called" in new Setup {
+      alertWorkItemRepository.availableBefore.isAfter(alertWorkItemRepository.failedBefore) mustBe true
     }
   }
 }

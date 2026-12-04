@@ -51,7 +51,6 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
   val mockAudit: AuditLog = new AuditLog(mockAuditConnector)
 
   val available: Instant = Instant.now()
-  val failedBefore: Instant = available.minusSeconds(10)
 
   val id = ObjectId()
   val alertItem: Alert = Alert(NpsAlert(Identifier("nino", nino.nino), "nps", "0004"))
@@ -61,15 +60,13 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
   when(mockConfig.retryFailedNotificationsAfter).thenReturn(Duration.ofSeconds(10))
 
   def sut: AlertWorkItemService =
-    new AlertWorkItemService(mockRepository, mockEpsMrConnector, mockConfig, mockAudit) {
-      override def availableBefore: Instant = available
-    }
+    new AlertWorkItemService(mockRepository, mockEpsMrConnector, mockConfig, mockAudit)
 
   "AlertWorkItemService - process outstanding item" should {
 
     "return OK response for an item sent to eps message renderer" in {
       given hc: HeaderCarrier = any[HeaderCarrier]
-      when(mockRepository.pullOutstandingItems(meq(failedBefore), meq(available)))
+      when(mockRepository.pullOutstandingItems())
         .thenReturn(Future.successful(Some(workItem)))
       when(mockEpsMrConnector.postNotification(any[JsValue]))
         .thenReturn(Future.successful(HttpResponse(ACCEPTED)))
@@ -84,7 +81,7 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
     "return error response for an item failed to sent" in {
       given hc: HeaderCarrier = any[HeaderCarrier]
 
-      when(mockRepository.pullOutstandingItems(meq(failedBefore), meq(available)))
+      when(mockRepository.pullOutstandingItems())
         .thenReturn(Future.successful(Some(workItem)))
       when(mockEpsMrConnector.postNotification(any[JsValue]))
         .thenReturn(Future.successful(HttpResponse(INTERNAL_SERVER_ERROR)))
@@ -98,7 +95,7 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
 
     "return NoContent response when no items available to send" in {
       clearInvocations(mockEpsMrConnector, mockAuditConnector)
-      when(mockRepository.pullOutstandingItems(any, any))
+      when(mockRepository.pullOutstandingItems())
         .thenReturn(Future.successful(None))
 
       val response: Result = await(sut.processOutstandingItem())
@@ -110,7 +107,7 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
 
     "return NoContent response when failed item is already retried 4 times" in {
       clearInvocations(mockEpsMrConnector, mockAuditConnector)
-      when(mockRepository.pullOutstandingItems(meq(failedBefore), meq(available)))
+      when(mockRepository.pullOutstandingItems())
         .thenReturn(Future.successful(Some(workItem.copy(status = Failed, failureCount = 5))))
       when(mockAuditConnector.sendEvent(any)(any, any))
         .thenReturn(Future.successful(Success))
@@ -121,12 +118,6 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
 
       response mustBe Results.NoContent
       verifyNoInteractions(mockEpsMrConnector)
-    }
-
-    "available before & failed before values to be evaluated when called" in {
-      val service: AlertWorkItemService =
-        new AlertWorkItemService(mockRepository, mockEpsMrConnector, mockConfig, mockAudit)
-      service.availableBefore.isAfter(service.failedBefore)
     }
   }
 }

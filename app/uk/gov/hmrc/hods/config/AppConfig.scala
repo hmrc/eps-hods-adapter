@@ -42,10 +42,10 @@ class AppConfig @Inject() (val configuration: Configuration, servicesConfig: Ser
 
   lazy val epsMessageRendererBaseUrl: String =
     servicesConfig.baseUrl("eps-message-renderer")
-  lazy val inProgressRetryAfterProperty: time.Duration =
+  lazy val retryInProgressNotificationsAfter: time.Duration =
     configuration.underlying.getDuration("printSuppressionAlerts.retryInProgressNotificationsAfter")
   lazy val retryFailedNotificationsAfter: time.Duration =
-    configuration.underlying.getDuration("printSuppressionAlerts.retryFailedAfter")
+    configuration.underlying.getDuration("printSuppressionAlerts.retryFailedNotificationsAfter")
   lazy val alertItemTTL: Duration = configuration
     .get[Duration]("printSuppressionAlerts.alertItemTTL")
 }
