@@ -21,7 +21,7 @@ import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
 import java.time
 import javax.inject.{ Inject, Singleton }
-import scala.concurrent.duration.{ Duration, DurationInt }
+import scala.concurrent.duration.Duration
 
 @Singleton
 class AppConfig @Inject() (val configuration: Configuration, servicesConfig: ServicesConfig) {
@@ -43,11 +43,9 @@ class AppConfig @Inject() (val configuration: Configuration, servicesConfig: Ser
   lazy val epsMessageRendererBaseUrl: String =
     servicesConfig.baseUrl("eps-message-renderer")
   lazy val inProgressRetryAfterProperty: time.Duration =
-    configuration.underlying.getDuration("printSuppression.retryInProgressNotificationsAfter")
+    configuration.underlying.getDuration("printSuppressionAlerts.retryInProgressNotificationsAfter")
   lazy val retryFailedNotificationsAfter: time.Duration =
-    configuration.underlying.getDuration("printSuppression.retryFailedAfter")
-  private val defaultTTL: Duration = 365.days
+    configuration.underlying.getDuration("printSuppressionAlerts.retryFailedAfter")
   lazy val alertItemTTL: Duration = configuration
-    .getOptional[Duration]("printSuppression.alertItemTTL")
-    .getOrElse(defaultTTL)
+    .get[Duration]("printSuppressionAlerts.alertItemTTL")
 }
