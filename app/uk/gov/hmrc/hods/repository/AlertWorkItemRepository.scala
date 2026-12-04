@@ -24,7 +24,6 @@ import uk.gov.hmrc.hods.model.nps.{ Alert, Identifier }
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.workitem.ProcessingStatus.ToDo
 import uk.gov.hmrc.mongo.workitem.{ ProcessingStatus, WorkItem, WorkItemFields, WorkItemRepository }
-import org.mongodb.scala.documentToUntypedDocument
 import org.mongodb.scala.model.*
 import org.mongodb.scala.result.DeleteResult
 
@@ -37,7 +36,7 @@ import scala.util.control.NonFatal
 @Singleton
 class AlertWorkItemRepository @Inject() (appConfig: AppConfig, mongo: MongoComponent)(implicit ec: ExecutionContext)
     extends WorkItemRepository[Alert](
-      "printSuppressionAlerts", // note that this repository is not related to printSuppressions
+      "printSuppressionAlerts",
       mongo,
       Alert.format,
       WorkItemFields(
@@ -66,22 +65,12 @@ class AlertWorkItemRepository @Inject() (appConfig: AppConfig, mongo: MongoCompo
     appConfig.inProgressRetryAfterProperty
   private val logger = Logger(getClass)
 
-  override def ensureIndexes(): Future[Seq[String]] =
-    for {
-      indexes <- collection.listIndexes().toFuture()
-      filtered = indexes.filter { i =>
-                   i.getString("name") == "last-updated" || i.getString("name") == "status"
-                 }
-      _        <- Future.sequence(filtered.map(index => collection.dropIndex(index.getString("name")).toFuture()))
-      ensuring <- super.ensureIndexes()
-    } yield ensuring
-
   def alertNotification(alert: Alert, initialState: Alert => ProcessingStatus = _ => ToDo): Future[WorkItem[Alert]] =
     super.pushNew(alert, now(), initialState)
 
   def pullOutstandingItems(failedBefore: Instant, availableBefore: Instant): Future[Option[WorkItem[Alert]]] =
     super.pullOutstanding(failedBefore, availableBefore).recover { case NonFatal(e) =>
-      logger.error(s"Unable to pull workitem ${e.getMessage}")
+      logger.error(s"Unable to pull work-item ${e.getMessage}")
       None
     }
 

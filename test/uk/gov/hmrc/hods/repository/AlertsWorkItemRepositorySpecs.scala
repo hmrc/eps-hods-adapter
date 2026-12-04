@@ -43,10 +43,7 @@ class AlertsWorkItemRepositorySpecs
     val now: Instant = Instant.now()
     val later: Instant = Instant.now().plus(1, ChronoUnit.DAYS)
 
-    def alertWorkItemRepository: AlertWorkItemRepository =
-      new AlertWorkItemRepository(appConfig, mongoComponent) {
-        override val inProgressRetryAfter: Duration = Duration.ofMillis(100)
-      }
+    def alertWorkItemRepository: AlertWorkItemRepository = new AlertWorkItemRepository(appConfig, mongoComponent)
 
     alertWorkItemRepository.collection
       .deleteMany(Filters.empty())
@@ -173,6 +170,13 @@ class AlertsWorkItemRepositorySpecs
       val ttl =
         Try(index("expireAfterSeconds").asInt32().getValue).getOrElse(index("expireAfterSeconds").asInt64().getValue)
       ttl must be(604800) // 7 days in seconds
+    }
+  }
+
+  "config properties for print suppression alerts" should {
+    "be defined" in new Setup {
+      appConfig.retryFailedNotificationsAfter mustBe Duration.ofHours(1)
+      alertWorkItemRepository.inProgressRetryAfter mustBe Duration.ofHours(1)
     }
   }
 }

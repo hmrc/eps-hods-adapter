@@ -34,7 +34,7 @@ import uk.gov.hmrc.mongo.workitem.WorkItem
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import uk.gov.hmrc.play.audit.http.connector.AuditResult.Success
 
-import java.time.Instant
+import java.time.{ Duration, Instant }
 import scala.concurrent.Future
 
 class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceConfiguration {
@@ -58,7 +58,7 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
   val workItem: WorkItem[Alert] =
     new WorkItem[Alert](id, available, available, available, ToDo, 1, alertItem)
 
-  when(mockConfig.retryFailedNotificationsAfter).thenReturn(10L)
+  when(mockConfig.retryFailedNotificationsAfter).thenReturn(Duration.ofSeconds(10))
 
   def sut: AlertWorkItemService =
     new AlertWorkItemService(mockRepository, mockEpsMrConnector, mockConfig, mockAudit) {

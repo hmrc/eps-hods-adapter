@@ -16,18 +16,16 @@
 
 package uk.gov.hmrc.hods.config
 
-import javax.inject.{ Inject, Singleton }
 import play.api.Configuration
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
-import scala.concurrent.duration.{ Duration, DurationInt, FiniteDuration, SECONDS }
 import java.time
+import javax.inject.{ Inject, Singleton }
+import scala.concurrent.duration.{ Duration, DurationInt }
 
 @Singleton
 class AppConfig @Inject() (val configuration: Configuration, servicesConfig: ServicesConfig) {
 
-  lazy val inProgressRetryAfterProperty: time.Duration =
-    configuration.underlying.getDuration("printSuppression.retryInProgressNotificationsAfter")
   lazy val citizenDetailsBaseUrl: String =
     servicesConfig.baseUrl("citizen-details")
   lazy val desBaseUrl: String = servicesConfig.baseUrl("nps-hod-des")
@@ -42,19 +40,14 @@ class AppConfig @Inject() (val configuration: Configuration, servicesConfig: Ser
   lazy val hipClientId: String = servicesConfig.getConfString("nps-hod-hip.client-id", "id-local")
   lazy val hipClientSecret: String = servicesConfig.getConfString("nps-hod-hip.client-secret", "secret-local")
 
+  lazy val epsMessageRendererBaseUrl: String =
+    servicesConfig.baseUrl("eps-message-renderer")
+  lazy val inProgressRetryAfterProperty: time.Duration =
+    configuration.underlying.getDuration("printSuppression.retryInProgressNotificationsAfter")
+  lazy val retryFailedNotificationsAfter: time.Duration =
+    configuration.underlying.getDuration("printSuppression.retryFailedAfter")
   private val defaultTTL: Duration = 365.days
   lazy val alertItemTTL: Duration = configuration
     .getOptional[Duration]("printSuppression.alertItemTTL")
     .getOrElse(defaultTTL)
-  lazy val epsMessageRendererBaseUrl: String =
-    servicesConfig.baseUrl("eps-message-renderer")
-  lazy val retryFailedNotificationsAfter: Long =
-    configuration.getOptional[Long]("scheduling.processPayeNotifications.retryFailedAfter").getOrElse(1L)
-  def getDuration(configKey: String, propertyKey: String): FiniteDuration =
-    Duration(
-      configuration
-        .getOptional[Int](s"scheduling.$configKey.$propertyKey")
-        .getOrElse(1), // defaults to 1 seconds
-      SECONDS
-    )
 }

@@ -50,7 +50,7 @@ class AlertWorkItemService @Inject() (
   given hc: HeaderCarrier = HeaderCarrier()
 
   def availableBefore: Instant = Instant.now()
-  def failedBefore: Instant = availableBefore.minusSeconds(appConfig.retryFailedNotificationsAfter)
+  def failedBefore: Instant = availableBefore.minusSeconds(appConfig.retryFailedNotificationsAfter.toSeconds)
 
   def processOutstandingItemAsUnit(implicit tFormat: Format[Alert]): Future[Unit] =
     processOutstandingItem().map(_ => ())
