@@ -33,7 +33,7 @@ import uk.gov.hmrc.mongo.workitem.WorkItem
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
 import uk.gov.hmrc.play.audit.http.connector.AuditResult.Success
 
-import java.time.{ Duration, Instant }
+import java.time.Instant
 import scala.concurrent.Future
 
 class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceConfiguration {
