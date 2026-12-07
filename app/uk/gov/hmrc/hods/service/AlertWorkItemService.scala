@@ -22,7 +22,6 @@ import play.api.http.Status.ACCEPTED
 import play.api.libs.json.{ Format, JsObject, Json }
 import play.api.mvc.Result
 import play.api.mvc.Results.{ InternalServerError, NoContent, Ok }
-import uk.gov.hmrc.hods.config.AppConfig
 import uk.gov.hmrc.hods.connectors.EpsMessageRendererConnector
 import uk.gov.hmrc.hods.model.nps.{ Alert, AlertItemFormat }
 import uk.gov.hmrc.hods.repository.AlertWorkItemRepository
@@ -37,7 +36,6 @@ import scala.concurrent.{ ExecutionContext, Future }
 class AlertWorkItemService @Inject() (
   alertWorkItemRepository: AlertWorkItemRepository,
   epsMessageRendererConnector: EpsMessageRendererConnector,
-  appConfig: AppConfig,
   auditLog: AuditLog
 )(using ec: ExecutionContext)
     extends Logging {

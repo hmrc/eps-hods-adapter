@@ -23,7 +23,6 @@ import org.scalatest.concurrent.{ PatienceConfiguration, ScalaFutures }
 import play.api.libs.json.JsValue
 import play.api.mvc.{ Result, Results }
 import play.api.test.Helpers.*
-import uk.gov.hmrc.hods.config.AppConfig
 import uk.gov.hmrc.hods.connectors.EpsMessageRendererConnector
 import uk.gov.hmrc.hods.model.nps.{ Alert, Identifier, NpsAlert }
 import uk.gov.hmrc.hods.repository.AlertWorkItemRepository
@@ -45,8 +44,6 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
   val mockRepository: AlertWorkItemRepository =
     mock[AlertWorkItemRepository]
 
-  val mockConfig: AppConfig = mock[AppConfig]
-
   val mockAuditConnector: AuditConnector = mock[AuditConnector]
   val mockAudit: AuditLog = new AuditLog(mockAuditConnector)
 
@@ -57,10 +54,8 @@ class AlertWorkItemServiceSpec extends BaseSpec with ScalaFutures with PatienceC
   val workItem: WorkItem[Alert] =
     new WorkItem[Alert](id, available, available, available, ToDo, 1, alertItem)
 
-  when(mockConfig.retryFailedNotificationsAfter).thenReturn(Duration.ofSeconds(10))
-
   def sut: AlertWorkItemService =
-    new AlertWorkItemService(mockRepository, mockEpsMrConnector, mockConfig, mockAudit)
+    new AlertWorkItemService(mockRepository, mockEpsMrConnector, mockAudit)
 
   "AlertWorkItemService - process outstanding item" should {
 
