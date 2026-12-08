@@ -22,7 +22,6 @@ import play.api.http.Status.ACCEPTED
 import play.api.libs.json.{ Format, JsObject, Json }
 import play.api.mvc.Result
 import play.api.mvc.Results.{ InternalServerError, NoContent, Ok }
-import uk.gov.hmrc.hods.config.AppConfig
 import uk.gov.hmrc.hods.connectors.EpsMessageRendererConnector
 import uk.gov.hmrc.hods.model.nps.{ Alert, AlertItemFormat }
 import uk.gov.hmrc.hods.repository.AlertWorkItemRepository
@@ -31,14 +30,12 @@ import uk.gov.hmrc.http.{ HeaderCarrier, HttpResponse }
 import uk.gov.hmrc.mongo.workitem.ProcessingStatus.PermanentlyFailed
 import uk.gov.hmrc.mongo.workitem.WorkItem
 
-import java.time.Instant
 import javax.inject.Inject
 import scala.concurrent.{ ExecutionContext, Future }
 
 class AlertWorkItemService @Inject() (
   alertWorkItemRepository: AlertWorkItemRepository,
   epsMessageRendererConnector: EpsMessageRendererConnector,
-  appConfig: AppConfig,
   auditLog: AuditLog
 )(using ec: ExecutionContext)
     extends Logging {
@@ -49,9 +46,6 @@ class AlertWorkItemService @Inject() (
     AlertItemFormat.workItemRestFormat
   given hc: HeaderCarrier = HeaderCarrier()
 
-  def availableBefore: Instant = Instant.now()
-  def failedBefore: Instant = availableBefore.minusSeconds(appConfig.retryFailedNotificationsAfter)
-
   def processOutstandingItemAsUnit(implicit tFormat: Format[Alert]): Future[Unit] =
     processOutstandingItem().map(_ => ())
 
@@ -59,7 +53,7 @@ class AlertWorkItemService @Inject() (
     tFormat: Format[Alert]
   ): Future[Result] =
     alertWorkItemRepository
-      .pullOutstandingItems(failedBefore, availableBefore)
+      .pullOutstandingItems()
       .flatMap {
         case None => Future(NoContent)
         case Some(item) if item.failureCount > 4 =>

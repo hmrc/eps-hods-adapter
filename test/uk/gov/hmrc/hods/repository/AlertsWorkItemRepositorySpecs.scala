@@ -43,10 +43,7 @@ class AlertsWorkItemRepositorySpecs
     val now: Instant = Instant.now()
     val later: Instant = Instant.now().plus(1, ChronoUnit.DAYS)
 
-    def alertWorkItemRepository: AlertWorkItemRepository =
-      new AlertWorkItemRepository(appConfig, mongoComponent) {
-        override val inProgressRetryAfter: Duration = Duration.ofMillis(100)
-      }
+    def alertWorkItemRepository: AlertWorkItemRepository = new AlertWorkItemRepository(appConfig, mongoComponent)
 
     alertWorkItemRepository.collection
       .deleteMany(Filters.empty())
@@ -79,7 +76,7 @@ class AlertsWorkItemRepositorySpecs
     "Pull new alert items" in new Setup {
       await(alertWorkItemRepository.alertNotification(Alert(NpsAlert(Identifier("nino1", nino.nino), "nps", "0004"))))
       val pullItem =
-        alertWorkItemRepository.pullOutstandingItems(now, later).futureValue
+        alertWorkItemRepository.pullOutstandingItems().futureValue
       pullItem.get.item mustBe Alert(NpsAlert(Identifier("nino1", nino.nino), "nps", "0004"))
     }
 
@@ -122,7 +119,7 @@ class AlertsWorkItemRepositorySpecs
         .futureValue
 
       val alert: Option[WorkItem[Alert]] =
-        await(alertWorkItemRepository.pullOutstandingItems(now, later))
+        await(alertWorkItemRepository.pullOutstandingItems())
       alert mustBe None
     }
   }
@@ -173,6 +170,24 @@ class AlertsWorkItemRepositorySpecs
       val ttl =
         Try(index("expireAfterSeconds").asInt32().getValue).getOrElse(index("expireAfterSeconds").asInt64().getValue)
       ttl must be(604800) // 7 days in seconds
+    }
+  }
+
+  "retryInProgressNotificationsAfter config property for print suppression alerts" should {
+    "be defined" in new Setup {
+      alertWorkItemRepository.inProgressRetryAfter mustBe Duration.ofHours(1)
+    }
+  }
+
+  "retryFailedNotificationsAfter config property for print suppression alerts" should {
+    "be defined" in new Setup {
+      appConfig.retryFailedNotificationsAfter mustBe Duration.ofHours(1)
+    }
+  }
+
+  "available before & failed before values" should {
+    "be evaluated when called" in new Setup {
+      alertWorkItemRepository.availableBefore.isAfter(alertWorkItemRepository.failedBefore) mustBe true
     }
   }
 }
